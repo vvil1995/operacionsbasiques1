@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Practicar Sumes i Restes</title>
+  <style>
+    :root{
+      --bg:#f0f8ff; --card:#ffffff; --accent:#2563eb; --accent2:#0ea5e9;
+      --ok:#16a34a; --bad:#dc2626; --text:#0f172a; --muted:#475569; --line:#cbd5e1;
+    }
+    body{font-family:Arial,sans-serif;text-align:center;background:var(--bg);color:var(--text);margin:0;padding:16px;}
+    h1{font-size:38px;margin:10px 0 8px;} h2{font-size:26px;margin:16px 0 8px;}
+    .pantalla{display:none}.activa{display:block}
+    .card{max-width:850px;margin:0 auto;background:var(--card);border-radius:18px;padding:20px;box-shadow:0 8px 24px rgba(15,23,42,.08)}
+    .bloc{border:2px solid #e2e8f0;border-radius:16px;padding:14px;margin:14px auto;background:#fbfdff}
+    .blocTitle{font-size:22px;font-weight:900;margin-bottom:10px;color:var(--muted)}
+    .fila{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;margin:10px 0}
+    button{font-size:24px;padding:15px 24px;margin:5px;border-radius:14px;border:3px solid transparent;cursor:pointer;background:var(--accent);color:white;min-width:180px;font-weight:900}
+    button.secondary{background:#e2e8f0;color:#0f172a;border-color:#cbd5e1}
+    button.option{background:var(--accent2)} button.selected{border-color:#111827;box-shadow:0 0 0 4px rgba(17,24,39,.15)}
+    input,select{font-size:24px;padding:12px;border-radius:12px;border:2px solid var(--line);text-align:center;min-width:240px}
+    label{font-size:22px;font-weight:900}.big{font-size:72px;margin:24px 0 16px;font-weight:900}
+    #timer,#who{font-size:28px;font-weight:900;margin:8px}.smallnote{font-size:18px;color:var(--muted);margin-top:8px}
+    #resposta{font-size:50px;width:260px;padding:14px} #feedback{font-size:34px;font-weight:900;min-height:44px;margin-top:12px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+    table{width:100%;margin-top:18px;border-collapse:collapse;border-radius:12px;overflow:hidden}th,td{border:1px solid #0f172a;padding:10px;font-size:18px}th{background:#e2e8f0}.ok-row td{background:rgba(22,163,74,.12)}.bad-row td{background:rgba(220,38,38,.12)}
+    .scorebox{display:inline-block;padding:14px 18px;border-radius:14px;background:#eff6ff;border:2px solid #bfdbfe;margin:8px 0;font-size:24px;font-weight:900}
+  </style>
+</head>
+<body>
+  <h1>Practicar Sumes i Restes</h1>
+
+  <div id="config" class="pantalla activa">
+    <div class="card">
+      <div class="bloc">
+        <div class="blocTitle">👤 Alumne</div>
+        <div class="fila"><input id="alumne" type="text" value="Alumne" maxlength="20" /></div>
+      </div>
+
+      <div class="bloc">
+        <div class="blocTitle">🎯 Tipus d'operació</div>
+        <div class="fila">
+          <button id="btnSuma" class="option selected" onclick="setTipus('suma')">Sumes</button>
+          <button id="btnResta" class="option" onclick="setTipus('resta')">Restes</button>
+          <button id="btnMix" class="option" onclick="setTipus('mix')">Barrejades</button>
+        </div>
+      </div>
+
+      <div class="bloc">
+        <div class="blocTitle">⏱️ Mode</div>
+        <div class="fila">
+          <button id="btnNum" class="option selected" onclick="setMode('num')">Per número</button>
+          <button id="btnTemps" class="option" onclick="setMode('temps')">Per temps</button>
+        </div>
+        <div class="fila">
+          <div><label>Nº operacions</label><br><input id="numOps" type="number" min="1" max="100" value="15"></div>
+          <div><label>Temps segons</label><br><input id="temps" type="number" min="5" max="600" value="60"></div>
+        </div>
+        <div class="smallnote">Si no canvies res, farà <b>15 operacions</b>.</div>
+      </div>
+
+      <div class="fila"><button onclick="iniciar()">COMENÇAR ▶</button></div>
+    </div>
+  </div>
+
+  <div id="joc" class="pantalla">
+    <div class="card" id="jocCard">
+      <div id="timer"></div><div id="who"></div>
+      <div id="operacio" class="big"></div>
+      <div class="fila"><input id="resposta" type="number" inputmode="numeric" placeholder="Resposta"></div>
+      <div class="fila"><button onclick="comprova()">OK ✅</button><button class="secondary" onclick="acabar(true)">Acabar ⏹</button></div>
+      <div id="feedback"></div>
+    </div>
+  </div>
+
+  <div id="resultats" class="pantalla">
+    <div class="card">
+      <h2>🏆 Resultats</h2>
+      <div id="score" class="scorebox"></div>
+      <div id="scoreDetail" class="smallnote"></div>
+      <div class="fila"><button onclick="tornarConfig()">Tornar 🔁</button></div>
+      <table id="taula"></table>
+    </div>
+  </div>
+
+<script>
+let tipus='suma', mode='num', temps=60, maxOps=15;
+let actual={}, contador=0, encerts=0, resultats=[], iniciTemps=0, interval=null, alumne='Alumne';
+
+function showScreen(id){['config','joc','resultats'].forEach(x=>document.getElementById(x).classList.remove('activa'));document.getElementById(id).classList.add('activa');}
+function setTipus(t){tipus=t;btnSuma.classList.toggle('selected',t==='suma');btnResta.classList.toggle('selected',t==='resta');btnMix.classList.toggle('selected',t==='mix');}
+function setMode(m){mode=m;btnNum.classList.toggle('selected',m==='num');btnTemps.classList.toggle('selected',m==='temps');}
+function rand(min,max){return Math.floor(Math.random()*(max-min+1))+min;}
+
+function iniciar(){
+  alumne=(document.getElementById('alumne').value||'Alumne').trim();
+  temps=parseInt(document.getElementById('temps').value,10)||60;
+  maxOps=parseInt(document.getElementById('numOps').value,10)||15;
+  contador=0; encerts=0; resultats=[]; actual={}; clearInterval(interval);
+  iniciTemps=Date.now(); showScreen('joc'); who.textContent='Alumne: '+alumne; feedback.textContent=''; feedback.className='';
+  if(mode==='temps'){actualitzaTimer(); interval=setInterval(actualitzaTimer,250);} else {timer.textContent=`Operació 1 de ${maxOps}`;}
+  novaOperacio();
+}
+function actualitzaTimer(){const passat=(Date.now()-iniciTemps)/1000;const restant=Math.max(0,temps-passat);timer.textContent='Temps: '+Math.ceil(restant); if(restant<=0) acabar(false);}
+function novaOperacio(){
+  let op=tipus==='mix'?(Math.random()<.5?'suma':'resta'):tipus;
+  let a=rand(1,9), b=rand(1,9);
+  if(op==='resta' && b>a){const t=a;a=b;b=t;}
+  actual={op:`${a} ${op==='suma'?'+':'-'} ${b}`, correcte: op==='suma'?a+b:a-b};
+  operacio.textContent=actual.op; resposta.value=''; resposta.focus();
+}
+function comprova(){
+  const txt=resposta.value.trim(); if(txt==='') return;
+  const resp=parseInt(txt,10), ok=resp===actual.correcte; contador++; if(ok) encerts++;
+  resultats.push({num:contador,op:actual.op,resposta:resp,correcte:actual.correcte,ok,temps:((Date.now()-iniciTemps)/1000).toFixed(1)});
+  mostraFeedback(ok,actual.correcte);
+  if(mode==='num'){timer.textContent=`Operació ${Math.min(contador+1,maxOps)} de ${maxOps}`; if(contador>=maxOps) return acabar(false);}
+  if(mode==='temps' && ((Date.now()-iniciTemps)/1000)>=temps) return acabar(false);
+  novaOperacio();
+}
+function mostraFeedback(ok,correcte){feedback.className=ok?'ok':'bad';feedback.textContent=ok?'Molt bé! ✅':`Oops… era ${correcte} ❌`;setTimeout(()=>{feedback.textContent='';feedback.className='';},700);}
+function acabar(manual){
+  clearInterval(interval); interval=null; showScreen('resultats');
+  const total=resultats.length, percent=total?Math.round(encerts/total*100):0, durada=Math.round((Date.now()-iniciTemps)/1000);
+  score.textContent=`${alumne}: ${percent}% encerts`; scoreDetail.textContent=`Encerts: ${encerts} / ${total} · Durada: ${durada}s`+(manual?' (aturat manualment)':'');
+  taula.innerHTML='<tr><th>#</th><th>Operació</th><th>Resposta</th><th>Correcte</th><th>Encert?</th><th>Temps</th></tr>';
+  resultats.forEach(r=>{const f=taula.insertRow();f.className=r.ok?'ok-row':'bad-row';f.insertCell(0).textContent=r.num;f.insertCell(1).textContent=r.op;f.insertCell(2).textContent=r.resposta;f.insertCell(3).textContent=r.correcte;f.insertCell(4).textContent=r.ok?'✅':'❌';f.insertCell(5).textContent=r.temps+'s';});
+}
+function tornarConfig(){showScreen('config');}
+document.addEventListener('keydown',e=>{if(document.getElementById('joc').classList.contains('activa')&&e.key==='Enter') comprova();});
+</script>
+</body>
+</html>
